@@ -10,7 +10,7 @@ struct SpatialMemoriesApp: App {
         FrameTimeSystem.registerSystem()
     }
 
-    var body: some Scene {
+    var body: some SwiftUI.Scene {
         // Main control window (tabs for each feature)
         WindowGroup(id: WindowID.main) {
             ContentView()

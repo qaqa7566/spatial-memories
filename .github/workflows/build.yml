@@ -19,6 +19,13 @@ jobs:
         run: xcodebuild -version && xcodebuild -showsdks
       - name: Build for the visionOS simulator
         run: |
-          set -o pipefail
+          set +e
           xcodebuild -project SpatialMemories.xcodeproj -target SpatialMemories -sdk xrsimulator \
-            -configuration Debug CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -150
+            -configuration Debug ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build > build.log 2>&1
+          status=$?
+          echo "---- errors ----"
+          grep -E "error:" build.log | sort -u | head -80
+          echo "---- warnings ----"
+          grep -E "warning:" build.log | sort -u | head -40
+          tail -5 build.log
+          exit $status

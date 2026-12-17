@@ -26,9 +26,13 @@ final class PhotoLibrary {
 
     // MARK: Loading the list
 
-    func load(limit: Int = 120) async {
+    func load(limit: Int = 120, forceDemo: Bool = false) async {
         guard !isLoaded else { return }
         defer { isLoaded = true }
+        if forceDemo {
+            loadDemo()
+            return
+        }
 
         let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
         guard status == .authorized || status == .limited else {

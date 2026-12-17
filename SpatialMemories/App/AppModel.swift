@@ -35,4 +35,8 @@ final class AppModel {
 
     // Benchmark
     var benchmark = BenchmarkRunner()
+
+    /// Launch with `-autoBenchmark` to open the wall, run the before/after benchmark and print
+    /// the results (used by CI in the Vision Pro simulator).
+    static let isAutoBenchmark = ProcessInfo.processInfo.arguments.contains("-autoBenchmark")
 }

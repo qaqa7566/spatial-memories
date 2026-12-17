@@ -80,6 +80,7 @@ struct PhotoWallView: View {
             photoEntities[slot.item.id]?.model?.materials = [material]
             textureBytes += image.width * image.height * 4
         }
+        if Task.isCancelled { return }
         model.wallStats = WallLoadStats(
             photoCount: slots.count,
             lazyThumbnails: model.lazyThumbnails,

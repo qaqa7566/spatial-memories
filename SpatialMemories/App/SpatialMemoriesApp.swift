@@ -15,7 +15,7 @@ struct SpatialMemoriesApp: App {
         WindowGroup(id: WindowID.main) {
             ContentView()
                 .environment(model)
-                .task { await model.library.load() }
+                .task { await model.library.load(forceDemo: AppModel.isAutoBenchmark) }
         }
         .defaultSize(width: 1100, height: 720)
 

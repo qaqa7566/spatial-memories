@@ -3,6 +3,7 @@ import SwiftUI
 /// Main window: one tab per feature.
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openImmersiveSpace) private var openImmersiveSpace
 
     var body: some View {
         TabView {
@@ -21,6 +22,18 @@ struct ContentView: View {
             PerformanceView()
                 .tabItem { Label("Performance", systemImage: "speedometer") }
         }
+        .task { await runAutoBenchmarkIfRequested() }
+    }
+
+    /// `-autoBenchmark` launch argument: open the wall, run both versions, print results, done.
+    private func runAutoBenchmarkIfRequested() async {
+        guard AppModel.isAutoBenchmark else { return }
+        while !model.library.isLoaded { try? await Task.sleep(for: .milliseconds(200)) }
+        _ = await openImmersiveSpace(id: WindowID.photoWall)
+        while !model.isWallOpen { try? await Task.sleep(for: .milliseconds(200)) }
+        try? await Task.sleep(for: .seconds(3)) // let the first wall finish loading
+        await model.benchmark.run(model: model)
+        print("BENCHMARK_DONE")
     }
 }
 

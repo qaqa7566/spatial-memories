@@ -70,7 +70,9 @@ final class BenchmarkRunner {
         }
         model.lazyThumbnails = true
         status = "Done"
+        print("BENCHMARK_TABLE_BEGIN")
         print(markdownTable)
+        print("BENCHMARK_TABLE_END")
     }
 
     var markdownTable: String {

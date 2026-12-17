@@ -29,3 +29,43 @@ jobs:
           grep -E "warning:" build.log | sort -u | head -40
           tail -5 build.log
           exit $status
+
+  benchmark:
+    # Runs the app in the Apple Vision Pro simulator with -autoBenchmark and prints the
+    # before/after table (full-resolution vs lazy thumbnails).
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build (Release, simulator)
+        run: |
+          xcodebuild -project SpatialMemories.xcodeproj -target SpatialMemories -sdk xrsimulator \
+            -configuration Release ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 \
+            || (grep -E "error:" build.log; exit 1)
+      - name: Boot the Vision Pro simulator
+        run: |
+          xcrun simctl list devices available
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          print(next(d['udid'] for runtime, ds in devices.items() if 'xrOS' in runtime or 'visionOS' in runtime for d in ds))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+      - name: Run the benchmark
+        run: |
+          xcrun simctl install "$UDID" build/Release-xrsimulator/SpatialMemories.app
+          xcrun simctl launch --console-pty "$UDID" com.qaqa7566.SpatialMemories -autoBenchmark > bench.log 2>&1 &
+          for i in $(seq 1 120); do
+            grep -q BENCHMARK_DONE bench.log && break
+            sleep 5
+          done
+          cat bench.log | tail -40
+          echo "## Vision Pro simulator benchmark" >> "$GITHUB_STEP_SUMMARY"
+          sed -n '/BENCHMARK_TABLE_BEGIN/,/BENCHMARK_TABLE_END/p' bench.log | grep -v BENCHMARK_TABLE >> "$GITHUB_STEP_SUMMARY"
+          grep -q BENCHMARK_DONE bench.log

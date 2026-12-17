@@ -4,7 +4,7 @@ An Apple Vision Pro app that turns your photo library into a space you can walk 
 
 Built with **SwiftUI, RealityKit, Core ML, Vision, AVKit and PhotoKit**.
 
-> **Status:** first version. CI builds the app for visionOS (0 errors, 0 warnings) and runs the benchmark in the Apple Vision Pro simulator on every push (see the Actions tab). Real-device numbers are still _to measure_.
+> **Status:** first version. CI builds the app for visionOS (0 errors, 0 warnings) and runs the benchmark in the Apple Vision Pro simulator on every push (see the Actions tab). It has also been run in Xcode's Vision Pro simulator on a MacBook Pro. Real-device numbers are still _to measure_.
 
 ## Features
 
@@ -47,15 +47,17 @@ With no Photos access (or in the simulator), the app uses **60 generated demo ph
 |---|---|---|---|
 | Vision Pro simulator (CI) | Before: full resolution | 9.18 s | 720 MB |
 | Vision Pro simulator (CI) | After: lazy thumbnails | **3.76 s (−59%)** | **25 MB (−96.5%)** |
+| Vision Pro simulator, MacBook Pro M5 Pro (Xcode, visionOS 26.5, 2 runs) | Before: full resolution | 3.06 s / 3.10 s | 720 MB |
+| Vision Pro simulator, MacBook Pro M5 Pro (Xcode, visionOS 26.5, 2 runs) | After: lazy thumbnails | **1.28 s / 1.48 s (−55%)** | **25 MB (−96.5%)** |
 | Apple Vision Pro | Before / After | _to measure_ | 720 MB / 25 MB |
 
 **What the simulator could _not_ measure, and why** (this was a lesson in itself):
 - **Memory:** the app's own memory footprint stayed around 71–73 MB in both versions. On visionOS, RealityKit uploads textures to a separate render process, and the decoded `CGImage`s are freed after upload, so `phys_footprint` never sees the 720 MB. To measure it, use Instruments (VM Tracker / Allocations on the whole system) or Xcode's memory report on a device.
-- **Frame time:** in a cloud simulator with no GPU, RealityKit only ticks a couple of times per second, and not at all when nothing on screen changes. The frame-time column (505 ms "before", no samples "after") reflects the CI machine, not the app. Measure frame time with Instruments → RealityKit Trace on a Mac or a Vision Pro.
+- **Frame time:** the simulator renders on demand: RealityKit only ticks when something on screen changes. So the frame-time numbers swing a lot from run to run, in CI (505 ms "before", no samples "after") and on the Mac too (the "after" median was 17 ms in one run and 139 ms in the next). Only the "before" runs were consistently slow, at about 500 ms per frame while 720 MB of textures loaded. Measure real frame time with Instruments → RealityKit Trace on a Vision Pro.
 
 | Device | Version | Load time | Memory (Instruments) | Frame time median / p95 | Hitches |
 |---|---|---|---|---|---|
-| Vision Pro simulator on a Mac | Before / After | _to measure_ | | | |
+| Vision Pro simulator on a Mac | Before / After | 3.08 → 1.38 s (avg) | 67–68 MB both (see note above) | noisy: 483–500 ms → 17–139 ms median | 57–58% → 19–70% |
 | Apple Vision Pro | Before / After | _to measure_ | | | |
 
 **Profiling with Instruments** (Xcode → Product → Profile):

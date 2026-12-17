@@ -1,0 +1,10 @@
+# Xcode (the project is generated from project.yml)
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+build/
+.DS_Store
+# The Core ML model is large: download it (see README) instead of committing it
+SpatialMemories/Models/*.mlpackage
+SpatialMemories/Models/*.mlmodel

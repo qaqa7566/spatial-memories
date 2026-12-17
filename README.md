@@ -4,7 +4,7 @@ An Apple Vision Pro app that turns your photo library into a space you can walk 
 
 Built with **SwiftUI, RealityKit, Core ML, Vision, AVKit and PhotoKit**.
 
-> **Status:** first version. The code is complete, and CI builds it for the visionOS simulator on every push (see the Actions tab). The performance numbers marked _to measure_ still need a run on a simulator or a Vision Pro.
+> **Status:** first version. CI builds the app for visionOS (0 errors, 0 warnings) and runs the benchmark in the Apple Vision Pro simulator on every push (see the Actions tab). Real-device numbers are still _to measure_.
 
 ## Features
 
@@ -41,14 +41,22 @@ With no Photos access (or in the simulator), the app uses **60 generated demo ph
 | Before: full resolution (2048 × 1536) | 12.0 MB | **720 MB** |
 | After: lazy thumbnails (384 × 288) | 0.42 MB | **25 MB (−96.5%)** |
 
-**Measured results.** Open the photo wall, go to the _Performance_ tab and press **Run benchmark**. It runs both versions back to back and prints this table to the Xcode console:
+**Measured results.** Open the photo wall, go to the _Performance_ tab and press **Run benchmark**. It runs both versions back to back and prints a Markdown table to the Xcode console. CI does the same automatically: it launches the app with `-autoBenchmark` in the Vision Pro simulator (GitHub `macos-15` runner, Xcode 16.4, visionOS 2.5 simulator, Release build, 60 demo photos).
 
-| Device | Version | Photos | Load time | Memory after load | Frame time median / p95 | FPS | Hitches (>16.7 ms) |
-|---|---|---|---|---|---|---|---|
-| Vision Pro simulator | Before | 60 | _to measure_ | | | | |
-| Vision Pro simulator | After | 60 | _to measure_ | | | | |
-| Apple Vision Pro | Before | 60 | _to measure_ | | | | |
-| Apple Vision Pro | After | 60 | _to measure_ | | | | |
+| Where | Version | Load time (60 photos) | Decoded textures |
+|---|---|---|---|
+| Vision Pro simulator (CI) | Before: full resolution | 9.18 s | 720 MB |
+| Vision Pro simulator (CI) | After: lazy thumbnails | **3.76 s (−59%)** | **25 MB (−96.5%)** |
+| Apple Vision Pro | Before / After | _to measure_ | 720 MB / 25 MB |
+
+**What the simulator could _not_ measure, and why** (this was a lesson in itself):
+- **Memory:** the app's own memory footprint stayed around 71–73 MB in both versions. On visionOS, RealityKit uploads textures to a separate render process, and the decoded `CGImage`s are freed after upload, so `phys_footprint` never sees the 720 MB. To measure it, use Instruments (VM Tracker / Allocations on the whole system) or Xcode's memory report on a device.
+- **Frame time:** in a cloud simulator with no GPU, RealityKit only ticks a couple of times per second, and not at all when nothing on screen changes. The frame-time column (505 ms "before", no samples "after") reflects the CI machine, not the app. Measure frame time with Instruments → RealityKit Trace on a Mac or a Vision Pro.
+
+| Device | Version | Load time | Memory (Instruments) | Frame time median / p95 | Hitches |
+|---|---|---|---|---|---|
+| Vision Pro simulator on a Mac | Before / After | _to measure_ | | | |
+| Apple Vision Pro | Before / After | _to measure_ | | | |
 
 **Profiling with Instruments** (Xcode → Product → Profile):
 1. **RealityKit Trace** template: check frame time, GPU time and _Bottlenecks_ while the wall loads and while you move a photo.
@@ -98,14 +106,17 @@ SpatialMemories/
 - [x] Tap to identify with Vision instance masks + classification
 - [x] Video panel with AVKit
 - [x] Benchmark: full resolution vs lazy thumbnails
-- [ ] Fill in measured numbers + Instruments screenshots
+- [x] CI: build + simulator benchmark on every push
+- [ ] Device numbers + Instruments screenshots (memory, frame time)
 - [ ] City names for places (reverse-geocode one photo per group)
 - [ ] Depth pop-out as a displaced mesh instead of layers
 - [ ] Pin videos onto the photo wall (`VideoPlayerComponent`)
 
 ## What I learned
 
-<!-- Write 3–5 honest points as you build: problems you hit and how you solved them. -->
+- The first CI build caught a real bug: `Scene` is ambiguous when you import both SwiftUI and RealityKit (fixed with `SwiftUI.Scene`).
+- Lazy thumbnails cut loading time by 59%, but the app's memory number didn't move, because RealityKit keeps textures in a separate render process. Choosing the right measuring tool matters as much as the optimization itself.
+<!-- Add your own points as you keep building. -->
 
 ## Credits
 

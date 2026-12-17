@@ -83,7 +83,7 @@ final class BenchmarkRunner {
         for r in runs {
             let f = r.frames
             lines.append(String(
-                format: "| %@ | %d | %.2f s | %.0f MB (+%.0f) | %.0f MB | %@ | %@ | %@ |",
+                format: "| %@ | %d | %.2f s | %.0f MB (%+.0f) | %.0f MB | %@ | %@ | %@ |",
                 r.label, r.photos, r.loadSeconds, r.memoryAfterMB, r.memoryAfterMB - r.memoryBeforeMB, r.textureMB,
                 f.map { String(format: "%.1f / %.1f ms", $0.medianMs, $0.p95Ms) } ?? "–",
                 f.map { String(format: "%.0f", $0.fps) } ?? "–",
